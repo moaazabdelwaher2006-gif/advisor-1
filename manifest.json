@@ -1,0 +1,11 @@
+{
+  "name": "المستشار الوقائي",
+  "short_name": "المستشار",
+  "start_url": "/advisor-1/",
+  "scope": "/advisor-1/",
+  "display": "standalone",
+  "background_color": "#060e1a",
+  "theme_color": "#0b192c",
+  "dir": "rtl",
+  "lang": "ar"
+}
