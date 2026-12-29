@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المستشار الوقائي — التدقيق القانوني الذكي للعقود</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Cairo', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: { 900: '#0b192c', 950: '#060e1a' },
+            gold: { 100: '#fef3c7', 400: '#fbbf24', 500: '#d4af37', 600: '#b8941f' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Cairo', system-ui, sans-serif; background: #f8fafc; color: #0b192c; }
+    .clause-hit { background: #fef3c7; border-bottom: 2px solid #d4af37; padding: 0 3px; border-radius: 4px; font-weight: 700; }
+    .glass-card { background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 10px 30px -15px rgba(11, 25, 44, 0.12); }
+    @media print { .no-print { display: none !important; } body { background: #fff !important; } }
+  </style>
+</head>
+<body class="bg-slate-50 text-navy-900 min-h-screen flex flex-col">
+  <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-navy-950 text-gold-400 text-xs font-extrabold shadow-lg border border-gold-500/40"></div>
+
+  <header class="no-print bg-gradient-to-l from-navy-950 via-navy-900 to-navy-950 text-white border-b border-gold-500/30 sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-navy-950 font-black flex items-center justify-center text-lg shadow">م</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-black leading-tight tracking-tight">المستشار الوقائي</h1>
+          <p class="text-[11px] text-gold-100/80">التدقيق القانوني الذكي للعقود — مسودة فحص وقائي</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="resetWorkspace()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer transition">عقد جديد (تصفير)</button>
+        <button type="button" onclick="switchView('audit')" id="navAudit" class="px-3.5 py-2 rounded-xl bg-gold-500 text-navy-950 text-xs font-extrabold cursor-pointer shadow-sm">فحص العقد</button>
+        <button type="button" onclick="switchView('history')" id="navHistory" class="px-3.5 py-2 rounded-xl bg-navy-950/70 hover:bg-slate-800 text-slate-200 text-xs font-bold cursor-pointer border border-white/10">السجل (<span id="historyCount">0</span>)</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="no-print max-w-7xl w-full mx-auto px-4 pt-4">
+    <div class="grid grid-cols-3 gap-2.5 text-xs font-extrabold">
+      <div id="step1" class="p-3 rounded-xl bg-navy-900 text-gold-400 text-center shadow-sm">1. إدخال أو تصوير العقد</div>
+      <div id="step2" class="p-3 rounded-xl glass-card text-slate-500 text-center">2. تقرير الثغرات والأمان</div>
+      <div id="step3" class="p-3 rounded-xl glass-card text-slate-500 text-center">3. الإصلاح والمراجعة النهائية</div>
+    </div>
+  </div>
+
+  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+    <div id="auditView" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <aside class="no-print lg:col-span-3 glass-card rounded-2xl p-4 space-y-2.5">
+        <div class="text-xs font-black text-slate-500 px-1">نوع العقد</div>
+        <div id="contractTypeList" class="space-y-1.5"></div>
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <div class="text-xs font-black text-slate-500 px-1">نماذج جاهزة للتجربة</div>
+          <button type="button" onclick="loadSample('lease')" class="w-full text-right px-3 py-2 rounded-xl bg-slate-50 hover:bg-gold-100/70 text-xs font-bold text-navy-900 cursor-pointer transition">نموذج عقد إيجار</button>
+          <button type="button" onclick="loadSample('sale')" class="w-full text-right px-3 py-2 rounded-xl bg-slate-50 hover:bg-gold-100/70 text-xs font-bold text-navy-900 cursor-pointer transition">نموذج عقد بيع</button>
+          <button type="button" onclick="loadSample('employment')" class="w-full text-right px-3 py-2 rounded-xl bg-slate-50 hover:bg-gold-100/70 text-xs font-bold text-navy-900 cursor-pointer transition">نموذج عقد عمل</button>
+          <button type="button" onclick="loadSample('partnership')" class="w-full text-right px-3 py-2 rounded-xl bg-slate-50 hover:bg-gold-100/70 text-xs font-bold text-navy-900 cursor-pointer transition">نموذج عقد شراكة</button>
+        </div>
+      </aside>
+
+      <section class="lg:col-span-9 space-y-5">
+        <div class="no-print glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="activeTypeTitle" class="text-base font-black text-navy-900">فحص عقد إيجار</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-navy-900 cursor-pointer">
+                رفع TXT / PDF
+                <input id="docFileInput" type="file" accept=".txt,.md,.pdf" class="hidden" onchange="handleDocUpload(event)" />
+              </label>
+              <label class="px-3 py-2 rounded-xl bg-gold-100 hover:bg-gold-400/40 border border-gold-500/40 text-xs font-extrabold text-navy-900 cursor-pointer">
+                رفع صورة للفحص البصري
+                <input id="imageFileInput" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+              </label>
+              <button type="button" onclick="openCameraModal()" title="تصوير مباشر" aria-label="تصوير مباشر" class="px-3 py-2 rounded-xl bg-navy-900 hover:bg-navy-950 text-gold-400 text-xs font-extrabold cursor-pointer inline-flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+                  <circle cx="12" cy="13" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">صفتك في العقد</label>
+              <select id="partyRole" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold">
+                <option value="first">الطرف الأول</option>
+                <option value="second" selected>الطرف الثاني</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">مستوى التدقيق</label>
+              <select id="auditMode" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold">
+                <option value="standard">قياسي سريع</option>
+                <option value="strict" selected>صارم (وقائي)</option>
+              </select>
+            </div>
+          </div>
+
+          <textarea id="contractInput" rows="7" placeholder="الصق نص العقد هنا أو ارفع ملفاً/صورة..." class="w-full rounded-xl border border-slate-300 bg-slate-50 p-4 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-gold-500"></textarea>
+
+          <div id="imagePreviewBox" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-black text-navy-900">الملف المصور: <span id="imageFileName" class="text-slate-600 font-bold"></span></div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="enhanceImgBtn" onclick="toggleImageEnhancement()" class="px-3 py-1.5 rounded-lg bg-navy-900 text-gold-400 text-xs font-bold cursor-pointer">تشغيل مُحسّن الوضوح (مفعل)</button>
+                <button type="button" onclick="removeUploadedImage()" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-bold cursor-pointer">إزالة الصورة</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <img id="uploadedImagePreview" alt="صورة العقد" class="max-h-56 w-full object-contain rounded-lg border border-slate-200 bg-white" />
+              <div class="text-xs text-slate-600 space-y-1.5">
+                <div class="font-bold text-navy-900">وضع الفحص البصري المباشر</div>
+                <p>يتم فحص الصورة كما هي دون الاعتماد على تفريغ OCR النصي المعرض للأخطاء.</p>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <span id="imageQualityBadge" class="px-2 py-0.5 rounded-md bg-slate-200 text-navy-900 font-bold">جودة الصورة: جاري التقييم...</span>
+                  <button type="button" onclick="rotateUploadedImage()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-navy-900 font-bold cursor-pointer">تدوير 90°</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <span id="statusHint" class="text-xs text-slate-500">جاهز للفحص الفوري.</span>
+            <button type="button" onclick="runAudit()" class="px-6 py-3 rounded-xl bg-navy-900 hover:bg-navy-950 text-gold-400 text-sm font-black cursor-pointer transition">بدء الفحص الوقائي</button>
+          </div>
+        </div>
+
+        <div id="reportSection" class="hidden space-y-5">
+          <div class="glass-card rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-black text-navy-900">تقرير الفحص الوقائي</h3>
+                <p id="reportMeta" class="text-xs text-slate-500"></p>
+              </div>
+              <div class="no-print flex flex-wrap items-center gap-2">
+                <button type="button" onclick="autoFixContract()" class="px-3.5 py-2 rounded-xl bg-gold-500 text-navy-950 text-xs font-black cursor-pointer">إصلاح العقد بضغطة واحدة</button>
+                <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-bold cursor-pointer">طباعة / PDF</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-xs text-emerald-700">درجة الأمان التعاقدي</div><div id="scoreValue" class="text-xl font-black text-emerald-900 mt-1">—</div></div>
+              <div class="p-4 rounded-xl bg-amber-50 border border-amber-200"><div class="text-xs text-amber-700">توازن الالتزامات</div><div id="balanceValue" class="text-base font-black text-amber-900 mt-1">—</div></div>
+              <div class="p-4 rounded-xl bg-red-50 border border-red-200"><div class="text-xs text-red-700">تقدير الأثر المالي الاسترشادي</div><div id="riskValue" class="text-base font-black text-red-900 mt-1">—</div></div>
+            </div>
+            <div id="regionNoteBox" class="hidden p-3 rounded-xl bg-gold-100/70 border border-gold-500/40 text-xs font-bold text-navy-900"></div>
+            <div id="compareBox" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-navy-900 flex flex-wrap items-center justify-between gap-2"></div>
+          </div>
+
+          <div id="reportImageBox" class="hidden glass-card rounded-2xl p-5 space-y-3">
+            <h4 class="text-sm font-black text-navy-900">صورة العقد المحفوظة مع الفحص</h4>
+            <img id="reportImagePreview" alt="صورة العقد المحفوظة" class="max-h-80 w-full object-contain rounded-xl border border-slate-200 bg-slate-50" />
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 space-y-2">
+            <h4 class="text-sm font-black text-navy-900">النص مع إبراز مواضع الثغرات</h4>
+            <div id="highlightedText" class="text-sm leading-loose whitespace-pre-wrap bg-slate-50 rounded-xl p-4 border border-slate-200"></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-sm font-black text-navy-900">الثغرات والملاحظات (<span id="findingsCount">0</span>)</h4>
+              <div class="no-print flex items-center gap-1.5 text-xs">
+                <button type="button" onclick="setSeverityFilter('all')" class="px-2.5 py-1 rounded-lg bg-navy-900 text-gold-400 font-bold cursor-pointer">الكل</button>
+                <button type="button" onclick="setSeverityFilter('high')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 font-bold cursor-pointer">عالية</button>
+                <button type="button" onclick="setSeverityFilter('medium')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-bold cursor-pointer">متوسطة</button>
+              </div>
+            </div>
+            <div id="findingsList" class="space-y-3"></div>
+          </div>
+
+          <div id="autoFixBox" class="hidden glass-card rounded-2xl border-2 border-gold-500/60 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-sm font-black text-navy-900">الصيغة المصححة مقترحة</h4>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="copyFixedText()" class="px-3 py-1.5 rounded-lg bg-navy-900 text-gold-400 text-xs font-bold cursor-pointer">نسخ النص</button>
+                <button type="button" onclick="downloadFixedText()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-navy-900 text-xs font-bold cursor-pointer">تحميل TXT</button>
+              </div>
+            </div>
+            <textarea id="fixedContractText" rows="7" class="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-sm leading-relaxed"></textarea>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <h4 class="text-sm font-black text-navy-900">أوراق ومراجعات مطلوبة قبل التوقيع</h4>
+            <div id="preSigningChecklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-bold text-navy-900"></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <h4 class="text-sm font-black text-navy-900">محاكي الخلاف المحتمل</h4>
+            <div id="disputeSimBox" class="text-xs leading-relaxed text-slate-700 bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="historyView" class="hidden glass-card rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-black text-navy-900">سجل الفحوصات المحلية</h2>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="exportAllHistorySummary()" class="text-xs font-bold text-navy-900 hover:underline cursor-pointer">تصدير السجل (JSON)</button>
+          <button type="button" onclick="clearHistory()" class="text-xs font-bold text-red-600 hover:underline cursor-pointer">مسح السجل</button>
+        </div>
+      </div>
+      <div id="historyList" class="space-y-2.5 text-sm"></div>
+    </section>
+  </main>
+
+  <div id="cameraModal" class="no-print hidden fixed inset-0 z-50 bg-navy-950/80 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-navy-900">التصوير المباشر للعقد</h3>
+        <button type="button" onclick="closeCameraModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-navy-900 text-xs font-bold cursor-pointer">إغلاق</button>
+      </div>
+      <div id="cameraPermissionBox" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 space-y-2">
+        <div id="cameraPermissionMsg" class="font-bold">يلزم منح إذن الكاميرا للمتصفح لالتقاط صورة العقد مباشرة.</div>
+        <div id="cameraOriginHint" class="text-[11px] text-amber-900 bg-white/80 border border-amber-200 rounded-lg p-2"></div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="requestCameraPermission()" class="px-3 py-1.5 rounded-lg bg-navy-900 text-gold-400 font-extrabold cursor-pointer">منح إذن الكاميرا</button>
+          <button type="button" onclick="fallbackToImageUpload()" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-navy-900 font-bold cursor-pointer">رفع صورة بدلاً من الكاميرا</button>
+        </div>
+      </div>
+      <video id="cameraVideo" autoplay playsinline class="w-full max-h-80 rounded-xl bg-black object-cover"></video>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeCameraModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-navy-900 text-xs font-bold cursor-pointer">إلغاء</button>
+        <button type="button" id="capturePhotoBtn" onclick="captureCameraPhoto()" class="px-4 py-2 rounded-xl bg-gold-500 text-navy-950 text-xs font-black cursor-pointer">التقاط واستخدام الصورة</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONTRACT_TYPE_LABELS = { lease: 'عقد إيجار', sale: 'عقد بيع', employment: 'عقد عمل', partnership: 'عقد شراكة' };
+    const SAMPLES = {
+      lease: 'يلتزم المستأجر بسداد الأجرة الشهرية، ويحق للمؤجر إخلاء العين فوراً دون إنذار أو مهلة عند تأخر أي قسط، كما يتحمل المستأجر كافة الإصلاحات الجسيمة والهيكلية، ولا يحق له استرداد التأمين تحت أي ظرف.',
+      sale: 'يقر المشتري باستلام المبيع بحالته الراهنة، ويسقط حقه في الرجوع على البائع بأي عيب خفي أو استحقاق، ويتم فسخ العقد تلقائياً بمصادرة كامل المبلغ المدفوع عند تأخر أي قسط.',
+      employment: 'يحق لصاحب العمل إنهاء العقد بالإرادة المنفردة دون تعويض، ويجوز تعديل الأجر أو ساعات العمل حسب تقدير الإدارة، مع سقوط حق العامل في مكافأة نهاية الخدمة عند الاستقالة.',
+      partnership: 'ينفرد الشريك المدير بكافة القرارات المالية والتصرف في أصول الشركة دون موافقة باقي الشركاء، ويتحمل الشركاء الخسائر بنسب متفاوتة بينما تُوزع الأرباح وفق تقدير المدير.'
+    };
+    const RULES = [
+      { id: 'eviction', title: 'إخلاء فوري بدون إنذار', ref: 'مبدأ حسن النية والإنذار القانوني', severity: 25, level: 'high', pattern: /إخلاء.*دون إنذار|فسخ.*تلقائياً/i, fix: 'لا يجوز الفسخ أو الإخلاء إلا بعد إنذار كتابي ومنح مهلة تصحيح لا تقل عن 15 يوماً.' },
+      { id: 'repairs', title: 'تحميل الصيانة الجسيمة على الطرف الأضعف', ref: 'قواعد الالتزام بالصيانة', severity: 20, level: 'medium', pattern: /الإصلاحات الجسيمة|الهيكلية/i, fix: 'تقتصر التزامات المنتفع على الصيانة الدورية البسيطة، ويتحمل المالك الصيانة الجسيمة.' },
+      { id: 'deposit', title: 'مصادرة التأمين أو العربون بلا ضوابط', ref: 'ضوابط الشرط الجزائي', severity: 20, level: 'medium', pattern: /مصادرة.*المبلغ|استرداد التأمين/i, fix: 'يُرد التأمين بالكامل خلال 15 يوماً من التسليم الفعلي بعد خصم التلفيات الثابتة بموجب محضر.' },
+      { id: 'warranty', title: 'إسقاط الضمان عن العيوب الخفية', ref: 'ضمان التعرض والاستحقاق', severity: 25, level: 'high', pattern: /يسقط حقه في الرجوع|عيب خفي/i, fix: 'يضمن الطرف الأول سلامة محل العقد وخلوه من الحقوق العينية والعيوب الخفية المؤثرة.' },
+      { id: 'unilateral', title: 'إنهاء أو تعديل منفرد مجحف', ref: 'توازن المراكز التعاقدية', severity: 20, level: 'high', pattern: /دون تعويض|تعديل الأجر|ينفرد.*بكافة القرارات/i, fix: 'تُعدّل البنود الجوهرية بموافقة كتابية متبادلة، ويُراعى الإخطار المسبق والتعويض العادل.' }
+    ];
+    const CHECKLIST_BY_TYPE = {
+      lease: ['التحقق من صفة المؤجر وسند الملكية/التوكيل', 'تحديد قيمة التأمين وآلية رده بمحضر استلام', 'توضيح مسؤولية العدادات والضرائب', 'مراجعة مدة الإخطار قبل الإخلاء'],
+      sale: ['مراجعة تسلسل الملكية والتكليفات والرهون', 'تحديد مواعيد التسليم والجزاءات المتبادلة', 'إدراج بند صحة التوقيع والنقل الرسمي', 'تأكيد سداد المستحقات السابقة'],
+      employment: ['مطابقة الأجر الأساسي والمتغير والمزايا', 'توضيح ساعات العمل والإجازات والتأمينات', 'تحديد ضوابط الإنهاء والإخطار المسبق', 'حفظ نسخة موقعة للطرفين'],
+      partnership: ['تحديد الحصص النقدية والعينية بدقة', 'تنظيم صلاحيات الإدارة وحق الاعتراض', 'تحديد آلية التخارج وتقييم الحصص', 'تضمين بند تسوية النزاعات']
+    };
+    const STORAGE_KEY = 'preventive_advisor_history_v1';
+    const HISTORY_FALLBACK_KEY = 'preventive_advisor_history_meta_v1';
+    let currentType = 'lease', lastAudit = null, currentSeverityFilter = 'all';
+    let uploadedImageDataUrl = '', enhancedImageDataUrl = '', uploadedImageName = '', imageEnhancementEnabled = true;
+    let currentHistoryIndex = -1, previousAuditSnapshot = null, cameraStream = null;
+
+    function showToast(msg) { const el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.classList.remove('hidden'); clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2800); }
+    function escapeHtml(str) { return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function renderContractTypes() { const container = document.getElementById('contractTypeList'); container.innerHTML = Object.entries(CONTRACT_TYPE_LABELS).map(([k, l]) => `<button type="button" onclick="selectContractType('${k}')" class="w-full text-right px-3.5 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer transition ${k === currentType ? 'bg-navy-900 text-gold-400' : 'bg-slate-50 text-navy-900 hover:bg-slate-100'}">${l}</button>`).join(''); document.getElementById('activeTypeTitle').textContent = `فحص ${CONTRACT_TYPE_LABELS[currentType]}`; }
+    function selectContractType(type) { currentType = type; renderContractTypes(); }
+    function loadSample(type) { currentType = type; renderContractTypes(); document.getElementById('contractInput').value = SAMPLES[type] || ''; showToast(`تم تحميل ${CONTRACT_TYPE_LABELS[type]}.`); }
+    function switchView(view) { const isAudit = view === 'audit'; document.getElementById('auditView').classList.toggle('hidden', !isAudit); document.getElementById('historyView').classList.toggle('hidden', isAudit); document.getElementById('navAudit').className = isAudit ? 'px-3.5 py-2 rounded-xl bg-gold-500 text-navy-950 text-xs font-extrabold cursor-pointer' : 'px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-slate-800 text-slate-200 text-xs font-bold cursor-pointer'; document.getElementById('navHistory').className = !isAudit ? 'px-3.5 py-2 rounded-xl bg-gold-500 text-navy-950 text-xs font-extrabold cursor-pointer' : 'px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-slate-800 text-slate-200 text-xs font-bold cursor-pointer'; if (!isAudit) renderHistory(); }
+    function setStepper(step) { for (let i = 1; i <= 3; i++) { const el = document.getElementById(`step${i}`); el.className = i <= step ? 'p-3 rounded-xl bg-navy-900 text-gold-400 text-center' : 'p-3 rounded-xl glass-card text-slate-500 text-center'; } }
+    function resetWorkspace() { document.getElementById('contractInput').value = ''; document.getElementById('fixedContractText').value = ''; document.getElementById('autoFixBox').classList.add('hidden'); document.getElementById('reportSection').classList.add('hidden'); document.getElementById('reportImageBox').classList.add('hidden'); uploadedImageDataUrl = ''; enhancedImageDataUrl = ''; uploadedImageName = ''; lastAudit = null; currentHistoryIndex = -1; renderImagePreview(); setStepper(1); switchView('audit'); showToast('تم تصفير مساحة العمل.'); }
+    async function handleDocUpload(e) { const file = e.target.files?.[0]; if (!file) return; try { if (file.name.toLowerCase().endsWith('.pdf')) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; const buf = await file.arrayBuffer(); const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise; const pages = []; for (let i = 1; i <= pdf.numPages; i++) { const page = await pdf.getPage(i); const content = await page.getTextContent(); pages.push(content.items.map(it => it.str || '').join(' ')); } document.getElementById('contractInput').value = pages.join('\n\n').trim(); showToast('تم استخراج نص PDF.'); } else { document.getElementById('contractInput').value = await file.text(); showToast('تم تحميل الملف النصي.'); } } catch (err) { showToast(err.message || 'تعذر قراءة الملف.'); } finally { e.target.value = ''; } }
+    function enhanceImageForAudit(dataUrl) { return new Promise((resolve) => { const img = new Image(); img.onload = () => { const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height; const ctx = canvas.getContext('2d'); ctx.filter = 'contrast(1.35) brightness(1.06) saturate(0.85)'; ctx.drawImage(img, 0, 0); resolve(canvas.toDataURL('image/jpeg', 0.92)); }; img.onerror = () => resolve(dataUrl); img.src = dataUrl; }); }
+    async function handleImageUpload(e) { const file = e.target.files?.[0]; if (!file) return; uploadedImageName = file.name; const reader = new FileReader(); reader.onload = async () => { uploadedImageDataUrl = String(reader.result || ''); enhancedImageDataUrl = await enhanceImageForAudit(uploadedImageDataUrl); renderImagePreview(uploadedImageName); showToast('تم تحميل الصورة.'); }; reader.readAsDataURL(file); e.target.value = ''; }
+    function removeUploadedImage() { uploadedImageDataUrl = ''; enhancedImageDataUrl = ''; uploadedImageName = ''; renderImagePreview(); }
+    function renderImagePreview(fileName = uploadedImageName) { const box = document.getElementById('imagePreviewBox'); if (!uploadedImageDataUrl) return box.classList.add('hidden'); box.classList.remove('hidden'); if (fileName) document.getElementById('imageFileName').textContent = fileName; const src = imageEnhancementEnabled && enhancedImageDataUrl ? enhancedImageDataUrl : uploadedImageDataUrl; document.getElementById('uploadedImagePreview').src = src; evaluateImageQuality(src); document.getElementById('enhanceImgBtn').textContent = imageEnhancementEnabled ? 'تشغيل مُحسّن الوضوح (مفعل)' : 'تشغيل مُحسّن الوضوح (متوقف)'; }
+    function evaluateImageQuality(src) { const badge = document.getElementById('imageQualityBadge'); const img = new Image(); img.onload = () => { const minSide = Math.min(img.width || 0, img.height || 0); badge.className = minSide < 600 ? 'px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-bold' : 'px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-bold'; badge.textContent = minSide < 600 ? `جودة منخفضة (${img.width}×${img.height})` : `جودة جيدة (${img.width}×${img.height})`; }; img.src = src; }
+    async function rotateUploadedImage() { const src = imageEnhancementEnabled && enhancedImageDataUrl ? enhancedImageDataUrl : uploadedImageDataUrl; if (!src) return; const rotated = await new Promise((resolve) => { const img = new Image(); img.onload = () => { const canvas = document.createElement('canvas'); canvas.width = img.height; canvas.height = img.width; const ctx = canvas.getContext('2d'); ctx.translate(canvas.width / 2, canvas.height / 2); ctx.rotate(Math.PI / 2); ctx.drawImage(img, -img.width / 2, -img.height / 2); resolve(canvas.toDataURL('image/jpeg', 0.92)); }; img.src = src; }); uploadedImageDataUrl = rotated; enhancedImageDataUrl = await enhanceImageForAudit(rotated); renderImagePreview(); showToast('تم التدوير.'); }
+    function toggleImageEnhancement() { imageEnhancementEnabled = !imageEnhancementEnabled; renderImagePreview(); }
+    async function openCameraModal() { document.getElementById('cameraModal').classList.remove('hidden'); await requestCameraPermission(); }
+    async function requestCameraPermission() { const permBox = document.getElementById('cameraPermissionBox'), permMsg = document.getElementById('cameraPermissionMsg'), originHint = document.getElementById('cameraOriginHint'), captureBtn = document.getElementById('capturePhotoBtn'), video = document.getElementById('cameraVideo'); const isSecure = window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1'; originHint.textContent = location.protocol === 'file:' ? 'الملف مفتوح محلياً؛ يلزم HTTPS لتشغيل الكاميرا.' : `حالة الاتصال: ${isSecure ? 'HTTPS آمن' : 'غير آمن'}`; if (!navigator.mediaDevices?.getUserMedia) { permBox.classList.remove('hidden'); permMsg.textContent = 'الكاميرا غير مدعومة هنا.'; captureBtn.disabled = true; return; } try { if (cameraStream) cameraStream.getTracks().forEach(t => t.stop()); cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); video.srcObject = cameraStream; permBox.classList.add('hidden'); captureBtn.disabled = false; } catch (_) { permBox.classList.remove('hidden'); permMsg.textContent = 'تم رفض إذن الكاميرا. اسمح بها من إعدادات المتصفح ثم أعد المحاولة.'; captureBtn.disabled = true; } }
+    function fallbackToImageUpload() { closeCameraModal(); document.getElementById('imageFileInput')?.click(); }
+    function closeCameraModal() { if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; } const v = document.getElementById('cameraVideo'); if (v) v.srcObject = null; document.getElementById('cameraModal').classList.add('hidden'); }
+    async function captureCameraPhoto() { const video = document.getElementById('cameraVideo'); if (!video?.videoWidth) return showToast('الكاميرا غير جاهزة.'); const canvas = document.createElement('canvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight; canvas.getContext('2d').drawImage(video, 0, 0); uploadedImageName = `تصوير-${Date.now()}.jpg`; uploadedImageDataUrl = canvas.toDataURL('image/jpeg', 0.92); enhancedImageDataUrl = await enhanceImageForAudit(uploadedImageDataUrl); closeCameraModal(); renderImagePreview(uploadedImageName); showToast('تم الالتقاط.'); }
+    function estimateRisk(text, count, mode) { const base = count * (mode === 'strict' ? 35000 : 20000); return base ? `من ${base.toLocaleString('ar-EG')} إلى ${(base * 2).toLocaleString('ar-EG')} ج.م (تقديري)` : 'منخفض جداً'; }
+    function runAudit() { const text = document.getElementById('contractInput').value.trim(), hasImage = Boolean(uploadedImageDataUrl); if (!text && !hasImage) return showToast('أدخل نص العقد أو ارفع صورة.'); const role = document.getElementById('partyRole').value, mode = document.getElementById('auditMode').value, src = text || SAMPLES[currentType] || ''; let findings = RULES.filter(r => r.pattern.test(src)); if (!findings.length && hasImage && !text) findings = [{ id: 'visual-1', title: 'مراجعة بصرية مباشرة لصورة العقد', ref: 'مراجعة الأختام والتوقيعات', severity: 15, level: 'medium', fix: 'تأكيد وضوح التوقيعات والملاحق قبل التوقيع.' }]; const score = Math.max(15, 100 - findings.reduce((a, f) => a + f.severity, 0)); if (lastAudit) previousAuditSnapshot = { score: lastAudit.score, findingsCount: (lastAudit.findings || []).length, type: lastAudit.type }; lastAudit = { type: currentType, role, mode, text: text || '[فحص بصري مباشر لصورة العقد]', isImageAudit: hasImage && !text, imageSrc: imageEnhancementEnabled && enhancedImageDataUrl ? enhancedImageDataUrl : uploadedImageDataUrl, findings, score, risk: findings.length ? estimateRisk(src, findings.length, mode) : 'منخفض جداً', checklistState: [], date: new Date().toLocaleString('ar-EG') }; currentSeverityFilter = 'all'; setStepper(2); currentHistoryIndex = 0; saveHistory(lastAudit); renderReport(lastAudit); }
+    function getRegionNote(type, text) { if (/مدينة جديدة|الشيخ زايد|التجمع|العاصمة الإدارية|6 أكتوبر/i.test(text || '')) return 'ملاحظة إرشادية (مدن جديدة): تحقق من موقف جهاز المدينة والتخصيص والعدادات.'; if (type === 'partnership') return 'ملاحظة إرشادية (شراكة): راجع اشتراطات السجل التجاري والترخيص.'; return ''; }
+    function renderReport(audit) { document.getElementById('reportSection').classList.remove('hidden'); document.getElementById('autoFixBox').classList.add('hidden'); document.getElementById('reportMeta').textContent = `نوع العقد: ${CONTRACT_TYPE_LABELS[audit.type]} • ${audit.date}`; document.getElementById('scoreValue').textContent = `${audit.score}%`; document.getElementById('balanceValue').textContent = audit.findings.length >= 2 ? 'يميل ضد الطرف المراجع' : 'متوازن نسبياً'; document.getElementById('riskValue').textContent = audit.risk; const rBox = document.getElementById('reportImageBox'); if (audit.imageSrc) { document.getElementById('reportImagePreview').src = audit.imageSrc; rBox.classList.remove('hidden'); } else rBox.classList.add('hidden'); const note = getRegionNote(audit.type, audit.text); const nBox = document.getElementById('regionNoteBox'); nBox.textContent = note; nBox.classList.toggle('hidden', !note); const cBox = document.getElementById('compareBox'); if (previousAuditSnapshot && previousAuditSnapshot.type === audit.type) { cBox.innerHTML = `<span class="font-extrabold">مقارنة مع الفحص السابق:</span><span>الأمان: <b>${audit.score - previousAuditSnapshot.score >= 0 ? '+' : ''}${audit.score - previousAuditSnapshot.score}%</b></span>`; cBox.classList.remove('hidden'); } else cBox.classList.add('hidden'); let hl = escapeHtml(audit.text); audit.findings.forEach(f => { if (f.pattern) hl = hl.replace(f.pattern, m => `<span class="clause-hit">${m}</span>`); }); document.getElementById('highlightedText').innerHTML = hl; renderFindingsList(audit.findings); const items = CHECKLIST_BY_TYPE[audit.type] || CHECKLIST_BY_TYPE.lease; const saved = audit.checklistState || []; document.getElementById('preSigningChecklist').innerHTML = items.map((it, i) => `<label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer"><input type="checkbox" ${saved[i] ? 'checked' : ''} onchange="toggleChecklistItem(${i}, this.checked)" /><span>${escapeHtml(it)}</span></label>`).join(''); document.getElementById('disputeSimBox').innerHTML = audit.findings.length ? `<div class="font-extrabold text-navy-900">سيناريو النزاع المتوقع:</div><p>قد يواجه الطرف المراجع خسارة تقديرية (${escapeHtml(audit.risk)}) عند الخلاف حول <b>${escapeHtml(audit.findings[0].title)}</b>.</p>` : '<p>لم تظهر ثغرات جوهرية.</p>'; }
+    function setSeverityFilter(level) { currentSeverityFilter = level; if (lastAudit) renderFindingsList(lastAudit.findings); }
+    function renderFindingsList(findings) { const filtered = currentSeverityFilter === 'all' ? findings : findings.filter(f => f.level === currentSeverityFilter); document.getElementById('findingsCount').textContent = filtered.length; document.getElementById('findingsList').innerHTML = filtered.length ? filtered.map((f, i) => `<div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5"><div class="flex items-center justify-between"><div class="font-black text-sm text-navy-900">${i + 1}. ${escapeHtml(f.title)}</div><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${f.level === 'high' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900'}">${f.level === 'high' ? 'عالية' : 'متوسطة'}</span></div><div class="text-xs text-slate-500">المرجع: ${escapeHtml(f.ref)}</div><div class="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 font-bold">البديل: ${escapeHtml(f.fix)}</div></div>`).join('') : '<div class="text-xs text-slate-500">لا توجد ثغرات.</div>'; }
+    function autoFixContract() { if (!lastAudit) return; document.getElementById('fixedContractText').value = `${lastAudit.text}\n\n--- تعديلات وقائية مقترحة ---\n${(lastAudit.findings || []).map((f, i) => `${i + 1}. ${f.fix}`).join('\n')}`; document.getElementById('autoFixBox').classList.remove('hidden'); setStepper(3); }
+    function copyFixedText() { const el = document.getElementById('fixedContractText'); el.select(); document.execCommand('copy'); showToast('تم النسخ.'); }
+    function downloadFixedText() { const b = new Blob([document.getElementById('fixedContractText').value], { type: 'text/plain;charset=utf-8' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'عقد-مصحح.txt'; a.click(); URL.revokeObjectURL(u); }
+    function toggleChecklistItem(idx, checked) { if (!lastAudit) return; const s = [...(lastAudit.checklistState || [])]; s[idx] = checked; lastAudit.checklistState = s; const list = getHistoryList(); if (currentHistoryIndex >= 0 && list[currentHistoryIndex]) { list[currentHistoryIndex].checklistState = s; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (_) {} } }
+    function getHistoryList() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (_) { return []; } }
+    function saveHistory(audit) { const entry = { type: audit.type, role: audit.role, mode: audit.mode, score: audit.score, risk: audit.risk, findingsCount: audit.findings.length, findings: audit.findings.map(({ id, title, ref, severity, level, fix }) => ({ id, title, ref, severity, level, fix })), checklistState: audit.checklistState || [], date: audit.date, text: audit.text, isImageAudit: audit.isImageAudit, imageSrc: audit.imageSrc || '' }; const list = [entry, ...getHistoryList()].slice(0, 25); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (_) { try { localStorage.setItem(HISTORY_FALLBACK_KEY, JSON.stringify(list.map(x => ({ ...x, imageSrc: '' })))); } catch (_) {} } updateHistoryCount(); }
+    function updateHistoryCount() { document.getElementById('historyCount').textContent = getHistoryList().length; }
+    function renderHistory() { const list = getHistoryList(), box = document.getElementById('historyList'); if (!list.length) return box.innerHTML = '<div class="text-xs text-slate-500 p-4 rounded-xl bg-slate-50">لا توجد فحوصات محفوظة.</div>'; box.innerHTML = list.map((it, idx) => `<div onclick="restoreHistory(${idx})" class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white cursor-pointer"><div><div class="font-black text-navy-900 text-sm">${CONTRACT_TYPE_LABELS[it.type]} • أمان ${it.score}%</div><div class="text-xs text-slate-500">${escapeHtml(it.date)}</div></div><button type="button" onclick="event.stopPropagation(); exportHistoryEntry(${idx});" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold">تصدير</button></div>`).join(''); }
+    function exportHistoryEntry(idx) { const it = getHistoryList()[idx]; if (!it) return; const b = new Blob([JSON.stringify(it, null, 2)], { type: 'application/json;charset=utf-8' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = `فحص-${idx + 1}.json`; a.click(); URL.revokeObjectURL(u); }
+    function exportAllHistorySummary() { const list = getHistoryList(); if (!list.length) return showToast('لا توجد سجلات.'); const b = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json;charset=utf-8' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'سجل-الفحوصات.json'; a.click(); URL.revokeObjectURL(u); }
+    function restoreHistory(idx) { const it = getHistoryList()[idx]; if (!it) return; currentHistoryIndex = idx; currentType = it.type || 'lease'; renderContractTypes(); document.getElementById('contractInput').value = it.text || ''; uploadedImageDataUrl = it.imageSrc || ''; enhancedImageDataUrl = it.imageSrc || ''; renderImagePreview('صورة محفوظة'); lastAudit = { ...it, findings: (it.findings || []).map(f => ({ ...(RULES.find(r => r.id === f.id) || {}), ...f })) }; switchView('audit'); setStepper(2); renderReport(lastAudit); }
+    function clearHistory() { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HISTORY_FALLBACK_KEY); currentHistoryIndex = -1; previousAuditSnapshot = null; updateHistoryCount(); renderHistory(); }
+
+    renderContractTypes();
+    updateHistoryCount();
+    window.addEventListener('beforeunload', closeCameraModal);
+  </script>
+</body>
+</html>
+```
